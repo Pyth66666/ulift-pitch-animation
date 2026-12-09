@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U-Lift · Solution animation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--o:#FF7300;--bg:#0B0B0B;--g:#0AAC23;--y:#FBB315;--r:#DC3C3D;--mut:#A0A0A0;--line:#3a3a3a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden;font-family:Poppins,Arial,sans-serif;color:#fff}
+body.rec{cursor:none}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg);overflow:hidden}
+.glow{position:absolute;inset:0;background:radial-gradient(1000px 650px at 72% 58%,rgba(255,115,0,.15),transparent 70%);pointer-events:none}
+.paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
+
+/* scenes */
+.scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+.scene.on{opacity:1;visibility:visible;transition:opacity .6s .15s,visibility 0s}
+.mark{position:absolute;left:72px;top:52px;display:flex;align-items:center;gap:14px;font-weight:700;font-size:32px;z-index:6}
+.mark img{width:52px;height:52px}
+.tag{position:absolute;right:72px;top:60px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.35);font-size:18px;font-weight:600;letter-spacing:.12em;padding:8px 16px;border-radius:8px;z-index:6}
+.chip{position:absolute;left:16px;top:16px;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.4);font-size:15px;font-weight:600;letter-spacing:.1em;padding:5px 11px;border-radius:6px;z-index:3}
+.head{position:absolute;left:120px;top:150px;right:120px}
+.kick{font-size:24px;font-weight:700;letter-spacing:.16em;color:var(--o);text-transform:uppercase;margin-bottom:10px}
+h1{font-size:96px;font-weight:800;line-height:1.04;letter-spacing:-.015em}
+h2{font-size:60px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.o{color:var(--o)}
+.sub{font-size:32px;color:#d6d6d6;font-weight:400;line-height:1.4}
+.frame{position:absolute;border-radius:18px;overflow:hidden;border:1px solid #2c2c2c;box-shadow:0 30px 80px rgba(0,0,0,.6);background:#111}
+.frame img{width:100%;height:100%;object-fit:cover;display:block}
+.list{position:absolute;list-style:none;display:flex;flex-direction:column;gap:34px}
+.list li{font-size:32px;line-height:1.35;padding-left:36px;position:relative;color:#e8e8e8}
+.list li::before{content:"";position:absolute;left:0;top:16px;width:14px;height:14px;border-radius:50%;background:var(--o)}
+.list b{color:#fff}
+
+/* entrance animations (restart each time a scene gets .on) */
+.a{opacity:0}
+.on .a{animation:rise .8s cubic-bezier(.2,.8,.2,1) var(--d,0s) both}
+.on .a.fade{animation-name:fade}
+.on .a.pop{animation-name:pop}
+.on .a.left{animation-name:left}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes left{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.on .draw{animation:draw var(--t,1.2s) ease-in-out var(--d,0s) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.on .kb{animation:kb var(--dur,8s) linear both}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+
+/* timed states: [data-at] gets .show between data-at and data-until (seconds into the scene) */
+[data-at]{opacity:0;transition:opacity .45s,transform .45s}
+[data-at].show{opacity:1}
+.stay[data-at]{transform:translateY(24px)}
+.stay[data-at].show{transform:none}
+
+/* lift car and pulses */
+.on .car{animation:ride 6s ease-in-out infinite}
+@keyframes ride{0%,12%{transform:translateY(0)}44%,56%{transform:translateY(-330px)}88%,100%{transform:translateY(0)}}
+.ring{transform-box:fill-box;transform-origin:center;opacity:0}
+.on .ring{animation:ring 1.6s ease-out infinite var(--d,0s)}
+@keyframes ring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+.pkt{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--o);box-shadow:0 0 22px 6px rgba(255,115,0,.7);opacity:0;offset-rotate:0deg}
+.on .pkt{animation:fly var(--t,2.4s) ease-in-out var(--d,0s) infinite}
+@keyframes fly{0%{offset-distance:0%;opacity:0}8%{opacity:1}88%{opacity:1}100%{offset-distance:100%;opacity:0}}
+
+/* isometric exploded box (style of the Kitar3D cover) */
+.lay{transform:translateY(calc(var(--i) * 24px))}
+.on .lay{animation:explode 1.8s cubic-bezier(.2,.8,.2,1) 1.2s forwards}
+@keyframes explode{to{transform:translateY(calc(var(--i) * 100px))}}
+.lay .face{transition:stroke .3s,filter .3s}
+.lay.show .face{stroke:#FF7300;filter:drop-shadow(0 0 16px rgba(255,115,0,.6))}
+.lay[data-at]{opacity:1}
+
+/* captions */
+#cap{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:1560px;text-align:center;font-size:40px;font-weight:600;line-height:1.3;z-index:20;
+  text-shadow:0 0 6px #000,0 0 3px #000,2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;transition:opacity .25s}
+#cap:empty{opacity:0}
+.nocap #cap{display:none}
+
+/* pulse sweep between scenes */
+#sweep{position:absolute;inset:0;z-index:15;pointer-events:none}
+#sweep path{fill:none;stroke:var(--o);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;filter:drop-shadow(0 0 12px rgba(255,115,0,.9))}
+#sweep.go path{animation:sweep 1.1s ease-out}
+@keyframes sweep{0%{stroke-dashoffset:1;opacity:1}55%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+
+/* HUD (hidden while recording) */
+#hud{position:fixed;left:12px;bottom:10px;font:13px/1.4 ui-monospace,Consolas,monospace;color:#bbb;background:rgba(0,0,0,.7);padding:6px 10px;border-radius:6px;z-index:99}
+.rec #hud{display:none}
+
+/* scene 5: AI */
+.fp{position:absolute;left:120px;top:340px;width:640px;height:560px;border:1px solid #2c2c2c;border-radius:18px;background:#121212;padding:32px 36px}
+.fp h3{font-size:26px;font-weight:700;margin-bottom:6px}
+.fp .note{font-size:20px;color:var(--mut);margin-bottom:26px}
+.bar{display:grid;grid-template-columns:170px 1fr;align-items:center;gap:16px;margin-bottom:26px;font-size:22px}
+.track{position:relative;height:26px;border-radius:13px;background:#1f1f1f}
+.track .norm{position:absolute;top:-6px;bottom:-6px;border:2px dashed #777;border-radius:10px}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:13px;background:var(--o);width:0}
+.on .track .fill{animation:grow 1.2s cubic-bezier(.2,.8,.2,1) var(--d,1s) forwards}
+@keyframes grow{to{width:var(--w)}}
+.track .drift[data-at]{opacity:1;width:var(--w0);background:var(--r);transition:width 4s ease-in-out}
+.track .drift.show{width:var(--w)}
+.grade{position:absolute;right:150px;top:348px;font-size:30px;font-weight:800;padding:10px 22px;border-radius:12px;color:#fff}
+.call{position:absolute;background:#151515;border:2px solid var(--o);border-radius:14px;padding:12px 20px;font-size:24px;font-weight:600;line-height:1.25;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.call .n{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--o);color:#000;font-weight:800;align-items:center;justify-content:center;margin-right:10px;font-size:20px}
+.call small{display:block;font-size:20px;font-weight:400;color:#cfcfcf;margin-left:44px}
+
+/* scene 6 */
+.dot{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--o);color:#000;font-weight:800;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(255,115,0,.3);z-index:4}
+.legend{position:absolute;list-style:none;font-size:22px;line-height:1.5;color:#ddd}
+.legend b{color:var(--o);margin-right:8px}
+
+/* scene 7 */
+.stat{position:absolute;border:1px solid #2c2c2c;background:#141414;border-radius:16px;padding:18px 26px}
+.stat .big{font-size:54px;font-weight:800;color:var(--o);line-height:1}
+.stat p{font-size:22px;color:#ddd;margin-top:8px}
+.p0{position:absolute;background:var(--r);color:#fff;font-weight:800;font-size:30px;padding:12px 26px;border-radius:12px;letter-spacing:.04em;box-shadow:0 0 0 0 rgba(220,60,61,.7)}
+.p0.show{animation:alarm 1s ease-out infinite}
+@keyframes alarm{0%{box-shadow:0 0 0 0 rgba(220,60,61,.75)}100%{box-shadow:0 0 0 36px rgba(220,60,61,0)}}
+
+/* scene 8 */
+.card{position:absolute;top:330px;width:520px;height:520px;border:1px solid #2c2c2c;border-radius:20px;background:#141414;padding:34px}
+.card h3{font-size:22px;letter-spacing:.14em;color:var(--mut);font-weight:700;text-transform:uppercase;margin-bottom:18px}
+.card .t{font-size:34px;font-weight:700;line-height:1.25}
+.card .m{font-size:24px;color:#cfcfcf;margin-top:14px;line-height:1.4}
+.btn{display:inline-block;margin-top:40px;font-size:30px;font-weight:700;padding:16px 40px;border-radius:14px;border:2px solid var(--o);color:var(--o);transition:all .3s}
+.btn.show{background:var(--g);border-color:var(--g);color:#fff;transform:scale(.96)}
+.btn[data-at]{opacity:1}
+.bars{position:absolute;left:34px;right:34px;bottom:110px;height:250px;display:flex;align-items:flex-end;gap:60px;justify-content:center;border-bottom:2px solid #444}
+.bars .col{width:120px;text-align:center;font-size:22px;color:#ccc}
+.bars .bv{width:120px;border-radius:10px 10px 0 0;height:0;transition:height 1.2s cubic-bezier(.2,.8,.2,1)}
+.bars .bv[data-at]{opacity:1}
+.bars .bv.show{height:var(--h)}
+.normline{position:absolute;left:24px;right:24px;border-top:2px dashed #888;bottom:calc(110px + 70px)}
+.normline span{position:absolute;right:0;top:-30px;font-size:18px;color:#aaa}
+.stamp{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-8deg) scale(1.6);border:6px solid var(--g);color:var(--g);font-size:58px;font-weight:800;padding:12px 34px;border-radius:18px;transition:all .35s cubic-bezier(.3,1.6,.5,1)}
+.stamp.show{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}
+.paid{position:absolute;left:34px;right:34px;bottom:34px;text-align:center;font-size:30px;font-weight:700;background:rgba(10,172,35,.15);border:2px solid var(--g);border-radius:14px;padding:14px}
+
+/* scene 11 */
+.qr{position:absolute;text-align:center;font-size:22px;color:#ddd}
+.qr img{width:220px;height:220px;background:#fff;padding:12px;border-radius:14px;image-rendering:pixelated;display:block;margin-bottom:12px}
+.disc{position:absolute;left:120px;right:120px;bottom:22px;font-size:19px;color:#9a9a9a;text-align:center}
+</style>
+</head>
+<body>
+<div id="stage">
+<div class="glow"></div>
+
+<!-- P1 · Trying to use the lift -->
+<section class="scene" data-dur="10" data-cap='[[0.6,"For someone who is 72 and lives on the fourteenth floor,"],[5,"a broken lift isn&#39;t an inconvenience. It&#39;s a locked front door."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT</div>
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0" font-family="Poppins,Arial">
+    <rect x="0" y="0" width="1920" height="1080" fill="#141210"/>
+    <rect x="0" y="900" width="1920" height="180" fill="#1d1a17"/>
+    <!-- doors -->
+    <rect x="740" y="300" width="440" height="600" fill="#2a2a2a" stroke="#4a4a4a" stroke-width="6"/>
+    <rect x="752" y="312" width="206" height="588" fill="#3a3a3a"/>
+    <rect x="962" y="312" width="206" height="588" fill="#363636"/>
+    <!-- floor indicator -->
+    <rect x="880" y="200" width="160" height="72" rx="8" fill="#050505" stroke="#444" stroke-width="3"/>
+    <g font-size="48" font-weight="700" text-anchor="middle" fill="#FF7300">
+      <text x="960" y="254" data-at="0" data-until="1.4">14</text>
+      <text x="960" y="254" data-at="1.4" data-until="2.4">12</text>
+      <text x="960" y="254" data-at="2.4" data-until="3.4">10</text>
+      <text x="960" y="254" data-at="3.4" data-until="4.2">9</text>
+      <text x="960" y="254" data-at="4.2" fill="#DC3C3D">– –</text>
+    </g>
+    <!-- call button -->
+    <rect x="1250" y="560" width="90" height="170" rx="12" fill="#2a2a2a" stroke="#555" stroke-width="4"/>
+    <circle cx="1295" cy="620" r="26" fill="#3a3a3a" stroke="#777" stroke-width="3"/>
+    <circle cx="1295" cy="620" r="26" fill="#FF7300" data-at="1" data-until="4.4" style="filter:drop-shadow(0 0 14px #FF7300)"/>
+    <path d="M1283 628 l12 -16 l12 16" stroke="#fff" stroke-width="4" fill="none"/>
+    <circle cx="1295" cy="680" r="26" fill="#3a3a3a" stroke="#777" stroke-width="3"/>
+    <!-- out of order sign -->
+    <g data-at="5" class="sign">
+      <rect x="800" y="470" width="320" height="200" fill="#f3efe4" transform="rotate(-3 960 570)"/>
+      <text x="960" y="555" text-anchor="middle" font-size="46" font-weight="800" fill="#111" transform="rotate(-3 960 570)">LIF ROSAK</text>
+      <text x="960" y="615" text-anchor="middle" font-size="30" font-weight="600" fill="#DC3C3D" transform="rotate(-3 960 570)">OUT OF ORDER</text>
+    </g>
+  </svg>
+  <div style="position:absolute;left:120px;top:330px;width:560px">
+    <p class="kick a" style="--d:.4s">Ground floor, PPR block</p>
+    <p class="sub a" style="--d:.9s;font-size:36px">You press the button.<br>You wait.</p>
+    <h2 data-at="6" class="stay" style="margin-top:40px;font-size:72px">14 floors.<br><span class="o">No lift.</span></h2>
+  </div>
+</section>
+
+<!-- P2 · The climb -->
+<section class="scene" data-dur="8" data-cap='[[0.5,"In PPR flats and older condos, people find out a lift is failing"],[4.2,"only when they&#39;re stuck."]]'>
+  <img class="kb" src="assets/stairs.jpg" alt="An elderly woman pauses on a stairwell" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;--dur:9s">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,11,.85) 20%,rgba(11,11,11,.2) 60%,rgba(11,11,11,.6))"></div>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT ILLUSTRATION</div>
+  <div style="position:absolute;right:140px;top:300px;text-align:right">
+    <p class="kick">Floor</p>
+    <p style="font-size:200px;font-weight:800;line-height:1;color:var(--o)"><span data-count="1,14,0.5,6">1</span><span style="font-size:80px;color:#fff"> / 14</span></p>
+  </div>
+  <h2 class="a" style="position:absolute;left:120px;top:620px;font-size:76px;--d:3.6s">Stuck at home.<br><span class="o">Or stuck inside.</span></h2>
+</section>
+
+<!-- P3 · The numbers -->
+<section class="scene" data-dur="11" data-cap='[[0.5,"At one PPR in Kepong, the lifts broke down eight times in a single month."],[5,"DBKL put 4.7 million ringgit into new lifts there,"],[8,"and some of the new ones broke down within weeks."]]'>
+  <img class="kb" src="assets/residents.jpg" alt="Residents waiting at a broken lift" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;--dur:12s">
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT ILLUSTRATION</div>
+  <div class="head"><p class="kick a">The problem</p><h2 class="a" style="--d:.2s">It already happens.</h2></div>
+  <div class="stat a" style="left:120px;top:380px;width:520px;height:420px;--d:1s"><span class="big" style="font-size:120px">8</span><p style="font-size:30px;color:#fff;font-weight:600">breakdowns in 1 month</p><p>PPR Pekan Kepong, Dec 2024</p><p style="color:#888;margin-top:60px">Source: The Star, 6 Jan 2025</p></div>
+  <div class="stat a" style="left:700px;top:380px;width:520px;height:420px;--d:4.8s"><span class="big" style="font-size:120px">RM4.7m</span><p style="font-size:30px;color:#fff;font-weight:600">for 9 new lifts</p><p>Some broke down within weeks.</p><p style="color:#888;margin-top:60px">Source: The Star, 5 Feb 2024; 6 Jan 2025</p></div>
+  <div class="stat a" style="left:1280px;top:380px;width:520px;height:420px;--d:7.8s"><span class="big" style="font-size:120px">16</span><p style="font-size:30px;color:#fff;font-weight:600">lift accidents in Malaysia, 2025</p><p>DOSH figures</p><p style="color:#888;margin-top:60px">Source: The Star, 11 Sep 2026</p></div>
+</section>
+
+<!-- P4 · Monthly blind spot -->
+<section class="scene" data-dur="10" data-cap='[[0.5,"Lifts are serviced once a month, so the wear in between goes unseen."],[5.4,"And when a contractor says fixed, nobody can prove it."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT</div>
+  <div class="head"><p class="kick a">Why today fails</p><h2 class="a" style="--d:.2s">Checked monthly. <span class="o">Blind in between.</span></h2></div>
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;left:0;top:-80px" font-family="Poppins,Arial">
+    <defs><linearGradient id="fog" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2b2b2b" stop-opacity=".2"/><stop offset=".5" stop-color="#3a3a3a" stop-opacity=".75"/><stop offset="1" stop-color="#2b2b2b" stop-opacity=".2"/></linearGradient></defs>
+    <path class="draw" pathLength="1" style="--d:1.4s;--t:4.4s" d="M260 800 C600 790 900 760 1150 690 S1560 470 1660 420" fill="none" stroke="#DC3C3D" stroke-width="7" stroke-linecap="round"/>
+    <rect class="a fade" x="300" y="360" width="1320" height="480" fill="url(#fog)" style="--d:1s"/>
+    <text class="a" x="960" y="610" text-anchor="middle" font-size="40" font-weight="700" fill="#bbb" style="--d:2s">Wear rises, unseen</text>
+    <g class="a fade" style="--d:.6s">
+      <line x1="200" y1="860" x2="1720" y2="860" stroke="#555" stroke-width="3"/>
+      <g stroke="#666" stroke-width="2"><path d="M300 850 v20 M350 850 v20 M400 850 v20 M450 850 v20 M500 850 v20 M550 850 v20 M600 850 v20 M650 850 v20 M700 850 v20 M750 850 v20 M800 850 v20 M850 850 v20 M900 850 v20 M950 850 v20 M1000 850 v20 M1050 850 v20 M1100 850 v20 M1150 850 v20 M1200 850 v20 M1250 850 v20 M1300 850 v20 M1350 850 v20 M1400 850 v20 M1450 850 v20 M1500 850 v20 M1550 850 v20 M1600 850 v20"/></g>
+      <circle cx="260" cy="860" r="26" fill="#0AAC23"/><text x="260" y="870" text-anchor="middle" font-size="28" fill="#fff" font-weight="800">✓</text>
+      <text x="260" y="920" text-anchor="middle" font-size="22" fill="#ccc">Service</text>
+      <circle cx="1660" cy="860" r="26" fill="#0AAC23"/><text x="1660" y="870" text-anchor="middle" font-size="28" fill="#fff" font-weight="800">✓</text>
+      <text x="1660" y="920" text-anchor="middle" font-size="22" fill="#ccc">Next service</text>
+      <text x="960" y="920" text-anchor="middle" font-size="22" fill="#888">One month</text>
+    </g>
+  </svg>
+  <div class="stamp" data-at="5.6" style="left:1500px;top:310px;border-color:var(--r);color:var(--r)">Fixed?</div>
+  <p class="sub" data-at="6.6" style="position:absolute;left:1360px;top:390px;font-size:30px;color:#fff;font-weight:600">No proof.</p>
+  <p data-at="1" style="position:absolute;left:120px;top:278px;font-size:18px;color:#888">DOSH: lifts serviced monthly, fully inspected every 3 months. Source: The Star, 11 Sep 2026.</p>
+</section>
+
+<!-- 1 · Meet U-Lift -->
+<section class="scene" data-dur="7" data-cap='[[0.4,"Meet U-Lift: a small Raspberry Pi box that rides with the lift"],[3.8,"and checks every single ride."]]'>
+  <img class="kb" src="assets/box_hero.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;--dur:8s">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,#0B0B0B 18%,rgba(11,11,11,.75) 45%,rgba(11,11,11,0) 70%)"></div>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">PRODUCT CONCEPT</div>
+  <div style="position:absolute;left:120px;top:330px;width:900px">
+    <p class="kick a" style="--d:.3s">Meet U-Lift</p>
+    <h1 class="a" style="--d:.6s">Every ride<br><span class="o">checks</span> the lift.</h1>
+    <svg width="760" height="120" viewBox="0 0 760 120" style="margin-top:20px;overflow:visible">
+      <path class="draw" pathLength="1" style="--d:1.3s;--t:1.6s" d="M0 60 H260 l30 -48 l40 96 l36 -72 l22 24 H760" fill="none" stroke="#FF7300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p class="sub a" style="--d:2.4s">A small box on the lift car. It only listens.</p>
+  </div>
+</section>
+
+<!-- 2 · Where it sits -->
+<section class="scene" data-dur="7" data-cap='[[0.4,"How it moves, how it stops, how its doors open."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT ILLUSTRATION</div>
+  <div class="head"><p class="kick a">Where it sits</p><h2 class="a" style="--d:.2s">One box per lift. <span class="o">One screen</span> for the building.</h2></div>
+  <div class="frame a fade" style="left:120px;top:330px;width:1040px;height:585px;--d:.4s"><img class="kb" src="assets/cutaway.jpg" alt="Cutaway of a PPR block with the U-Lift box on each lift car" style="--dur:8s"></div>
+  <ul class="list" style="left:1240px;top:400px;width:560px">
+    <li class="a left" style="--d:1.4s"><b>One box</b> rides on each lift car.</li>
+    <li class="a left" style="--d:2.4s"><b>One screen</b> in the lobby shows every lift.</li>
+    <li class="a left" style="--d:3.4s"><b>Alerts</b> go to the technician's phone.</li>
+  </ul>
+</section>
+
+<!-- 3 · Hardware -->
+<section class="scene" data-dur="10" data-cap='[[0.6,"It only listens; it never touches the lift&#39;s controls."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">PRODUCT CONCEPT</div>
+  <div style="position:absolute;left:120px;top:300px;width:820px">
+    <p class="kick a">The hardware</p>
+    <h2 class="a" style="--d:.2s;font-size:68px">Cheap, off-the-shelf parts. <span class="o">It only listens.</span></h2>
+    <ul class="list" style="position:static;margin-top:56px;gap:26px">
+      <li class="a left" style="--d:4.6s"><b>Senses</b> motion, height and sound, 50 times a second.</li>
+      <li class="a left" style="--d:5.4s"><b>Never connects</b> to the lift's controller or safety circuit.</li>
+      <li class="a left" style="--d:6.2s"><b>No drilling:</b> fitted by the lift's registered contractor.</li>
+    </ul>
+  </div>
+  <svg id="iso" width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0" font-family="Poppins,Arial"></svg>
+</section>
+
+<!-- 4 · Sense, send, think, act -->
+<section class="scene" data-dur="11" data-cap='[]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT</div>
+  <div class="head"><p class="kick a">How it works</p><h2 class="a" style="--d:.2s">Sense. Send. Think. Act.</h2></div>
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0" font-family="Poppins,Arial" fill="none">
+    <!-- column labels -->
+    <g font-size="30" font-weight="700" fill="#fff" text-anchor="middle">
+      <text class="a" x="340" y="360" style="--d:.6s">Sense</text>
+      <text class="a" x="760" y="360" style="--d:2.2s">Send</text>
+      <text class="a" x="1110" y="360" style="--d:3.6s">Think</text>
+      <text class="a" x="1560" y="360" style="--d:5s">Act</text>
+    </g>
+    <!-- shaft and car -->
+    <g class="a fade" style="--d:.6s">
+      <rect x="250" y="390" width="180" height="520" rx="6" stroke="#444" stroke-width="3"/>
+      <g class="car">
+        <rect x="265" y="740" width="150" height="160" rx="8" fill="#1c1c1c" stroke="#bbb" stroke-width="3"/>
+        <line x1="340" y1="750" x2="340" y2="890" stroke="#888" stroke-width="3"/>
+        <rect x="312" y="718" width="56" height="22" rx="5" fill="#FF7300"/>
+        <circle class="ring" cx="340" cy="729" r="16" stroke="#FF7300" stroke-width="3"/>
+        <circle class="ring" cx="340" cy="729" r="16" stroke="#FF7300" stroke-width="3" style="--d:.8s"/>
+      </g>
+    </g>
+    <text class="a" x="340" y="955" text-anchor="middle" font-size="22" fill="#bbb" style="--d:1.2s">Every ride: motion, height, sound</text>
+    <!-- links -->
+    <path class="draw" pathLength="1" d="M450 600 L700 520" stroke="#FF7300" stroke-width="3" stroke-dasharray="1" style="--d:2s"/>
+    <path class="draw" pathLength="1" d="M830 520 L990 560" stroke="#FF7300" stroke-width="3" style="--d:3.4s"/>
+    <path class="draw" pathLength="1" d="M1240 560 L1430 460" stroke="#FF7300" stroke-width="3" style="--d:4.8s"/>
+    <path class="draw" pathLength="1" d="M1240 580 L1430 600" stroke="#FF7300" stroke-width="3" style="--d:5s"/>
+    <path class="draw" pathLength="1" d="M1240 600 L1430 740" stroke="#FF7300" stroke-width="3" style="--d:5.2s"/>
+    <!-- mast -->
+    <g class="a fade" style="--d:2.2s" stroke="#ddd" stroke-width="4" stroke-linecap="round">
+      <path d="M760 470 L720 760 M760 470 L800 760 M732 660 L788 660 M742 580 L778 580"/>
+      <path d="M730 450 a42 42 0 0 1 60 0 M712 430 a68 68 0 0 1 96 0" stroke="#FF7300"/>
+      <text x="760" y="800" stroke="none" fill="#fff" font-size="26" font-weight="700" text-anchor="middle">5G</text>
+      <text x="760" y="835" stroke="none" fill="#999" font-size="18" text-anchor="middle">Built for U Mobile ULTRA5G</text>
+    </g>
+    <!-- cloud + AI -->
+    <g class="a fade" style="--d:3.6s">
+      <path d="M1010 640 h200 a60 60 0 0 0 0 -120 a90 90 0 0 0 -170 -30 a70 70 0 0 0 -30 150 z" stroke="#ddd" stroke-width="4" fill="#151515"/>
+      <polyline points="1040,610 1080,600 1110,605 1140,580 1170,560 1195,535" stroke="#FF7300" stroke-width="5" stroke-linejoin="round"/>
+      <text x="1110" y="700" fill="#fff" font-size="24" font-weight="600" text-anchor="middle">Cloud AI</text>
+      <text x="1110" y="732" fill="#999" font-size="19" text-anchor="middle">learns each lift's normal</text>
+    </g>
+    <!-- act outputs -->
+    <g font-size="26" font-weight="600" fill="#fff">
+      <g class="a left" style="--d:5.4s"><rect x="1440" y="420" width="64" height="80" rx="12" stroke="#ddd" stroke-width="3"/><rect x="1458" y="438" width="28" height="30" rx="3" fill="#DC3C3D"/><text x="1530" y="470" stroke="none">Technician's phone</text></g>
+      <g class="a left" style="--d:6s"><rect x="1430" y="568" width="86" height="60" rx="8" stroke="#ddd" stroke-width="3"/><rect x="1442" y="580" width="18" height="16" fill="#0AAC23"/><rect x="1464" y="580" width="18" height="16" fill="#FBB315"/><rect x="1486" y="580" width="18" height="16" fill="#0AAC23"/><text x="1530" y="608" stroke="none">Lobby kiosk</text></g>
+      <g class="a left" style="--d:6.6s"><rect x="1430" y="712" width="86" height="58" rx="6" stroke="#ddd" stroke-width="3"/><path d="M1444 756 l16 -14 l14 8 l26 -24" stroke="#FF7300" stroke-width="4"/><text x="1530" y="750" stroke="none">Building manager</text></g>
+    </g>
+    <text class="a" x="1560" y="830" text-anchor="middle" font-size="21" fill="#bbb" style="--d:7.4s">Grade A to D for every lift</text>
+  </svg>
+  <div class="pkt" style="offset-path:path('M440 605 L720 515');--d:2.4s;--t:1.6s"></div>
+  <div class="pkt" style="offset-path:path('M440 605 L760 470 L1100 560 L1440 460');--d:5.6s;--t:2.6s"></div>
+  <div class="pkt" style="offset-path:path('M440 605 L760 470 L1100 560 L1430 600');--d:6.4s;--t:2.6s"></div>
+  <div class="pkt" style="offset-path:path('M440 605 L760 470 L1100 560 L1430 740');--d:7.2s;--t:2.6s"></div>
+</section>
+
+<!-- 5 · Meaningful AI -->
+<section class="scene" data-dur="24" data-cap='[[0.4,"Our AI learns each lift&#39;s own normal."],[4.2,"When the rides start to drift, it spots it early,"],[9.5,"names the likely part, here the door rollers,"],[14,"and counts the days left before it must be fixed."],[18.4,"Every lift gets a simple grade, from A, healthy, to D, fix now."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT · SIMULATED DATA</div>
+  <div class="head"><p class="kick a">Meaningful AI</p><h2 class="a" style="--d:.2s">Every ride leaves a <span class="o">fingerprint</span>.</h2></div>
+  <div class="fp a fade" style="--d:.6s">
+    <h3>One ride's fingerprint</h3>
+    <p class="note">Dashed box = this lift's own normal</p>
+    <div class="bar"><span>Start jerk</span><div class="track"><div class="norm" style="left:0;width:44%"></div><div class="fill" style="--w:40%;--d:1.2s"></div></div></div>
+    <div class="bar"><span>Stop jolt</span><div class="track"><div class="norm" style="left:0;width:50%"></div><div class="fill" style="--w:46%;--d:1.4s"></div></div></div>
+    <div class="bar"><span>Shake</span><div class="track"><div class="norm" style="left:0;width:36%"></div><div class="fill" style="--w:33%;--d:1.6s"></div></div></div>
+    <div class="bar"><span>Door jolt</span><div class="track"><div class="norm" style="left:0;width:40%"></div><div class="fill drift" data-at="5" style="--w0:37%;--w:88%"></div></div></div>
+    <div class="bar"><span>Top speed</span><div class="track"><div class="norm" style="left:0;width:62%"></div><div class="fill" style="--w:60%;--d:2s"></div></div></div>
+  </div>
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0" font-family="Poppins,Arial">
+    <g class="a fade" style="--d:.8s">
+      <rect x="840" y="340" width="960" height="560" rx="18" fill="#121212" stroke="#2c2c2c"/>
+      <rect x="900" y="420" width="860" height="90" fill="rgba(220,60,61,.22)"/>
+      <rect x="900" y="510" width="860" height="140" fill="rgba(251,179,21,.14)"/>
+      <rect x="900" y="650" width="860" height="200" fill="rgba(10,172,35,.13)"/>
+      <g font-size="20" fill="#bbb"><text x="912" y="446">fix now</text><text x="912" y="536">watch</text><text x="912" y="676">normal</text></g>
+      <line x1="900" y1="760" x2="1760" y2="760" stroke="#888" stroke-width="2" stroke-dasharray="10 8"/>
+      <text x="868" y="390" font-size="22" fill="#fff" font-weight="600">Door jolt, ride by ride</text>
+      <text x="1760" y="885" font-size="18" fill="#888" text-anchor="end">Simulated data</text>
+    </g>
+    <path class="draw" pathLength="1" style="--d:1.8s;--t:3.6s" fill="none" stroke="#FF7300" stroke-width="5" stroke-linejoin="round"
+      d="M900 760 L930 752 L960 766 L990 756 L1020 764 L1050 750 L1080 762 L1110 755 L1140 766 L1170 754 L1200 761 L1230 752 L1260 760"/>
+    <path class="draw" pathLength="1" style="--d:5.4s;--t:8s" fill="none" stroke="#FF7300" stroke-width="5" stroke-linejoin="round"
+      d="M1260 760 L1290 748 L1320 744 L1350 726 L1380 720 L1410 700 L1440 690 L1470 668 L1500 650 L1530 628 L1560 600 L1590 580 L1620 550 L1650 530 L1680 500 L1710 480 L1740 456"/>
+  </svg>
+  <div class="grade" data-at="0" data-until="8.5" style="background:var(--g)">Grade A · healthy</div>
+  <div class="grade" data-at="8.5" data-until="10.5" style="background:var(--g)">Grade B</div>
+  <div class="grade" data-at="10.5" data-until="12.8" style="background:var(--y);color:#111">Grade C · watch</div>
+  <div class="grade" data-at="12.8" style="background:var(--r)">Grade D · fix now</div>
+  <div class="call stay" data-at="1.6" style="left:930px;top:790px"><span class="n">1</span>Learns its normal</div>
+  <div class="call stay" data-at="5.6" style="left:1300px;top:690px"><span class="n">2</span>Spots the drift</div>
+  <div class="call stay" data-at="9.6" style="left:1100px;top:448px"><span class="n">3</span>Names the part<small>Door rollers / track</small></div>
+  <div class="call stay" data-at="14" style="left:1410px;top:556px"><span class="n">4</span>Counts the days left<small>Fix before it fails</small></div>
+</section>
+
+<!-- 6 · Working prototype -->
+<section class="scene" data-dur="11" data-cap='[[0.4,"This is our working prototype: a Raspberry Pi 5 kiosk showing twelve lifts,"],[5.6,"with rides streaming in from our simulator. Tap a lift to see its health."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">REAL · SIMULATED DATA</div>
+  <div class="head"><p class="kick a">Working prototype</p><h2 class="a" style="--d:.2s">It works today, on a <span class="o">Raspberry Pi 5</span>.</h2></div>
+  <div class="frame a fade" style="left:120px;top:300px;width:1150px;height:647px;--d:.4s">
+    <span class="chip">SIMULATED DATA</span>
+    <img class="kb" src="assets/kiosk.jpg" alt="The U-Lift kiosk showing 12 lifts" style="--dur:12s;transform-origin:30% 40%">
+    <div class="dot a pop" style="left:72px;top:108px;--d:2s">1</div>
+    <div class="dot a pop" style="left:720px;top:200px;--d:3.2s">2</div>
+    <div class="dot a pop" style="left:390px;top:470px;--d:4.4s">3</div>
+    <div class="dot a pop" style="left:120px;top:570px;--d:5.6s">4</div>
+  </div>
+  <div class="frame a pop" style="left:1340px;top:300px;width:460px;height:430px;--d:1s">
+    <span class="chip">REAL</span>
+    <img src="assets/real_kiosk.jpg" alt="The team's Raspberry Pi 5 kiosk with a 5-inch touch screen" style="object-position:50% 45%">
+  </div>
+  <ul class="legend" style="left:1340px;top:752px;width:480px">
+    <li class="a" style="--d:2s"><b>1</b>A grade for every lift</li>
+    <li class="a" style="--d:3.2s"><b>2</b>Drift against the fix-now line</li>
+    <li class="a" style="--d:4.4s"><b>3</b>Likely part and what to do</li>
+    <li class="a" style="--d:5.6s"><b>4</b>Every ride, live</li>
+  </ul>
+</section>
+
+<!-- 7 · P0 -->
+<section class="scene" data-dur="10" data-cap='[[0.4,"If someone may be trapped, a P0 alert jumps to the top"],[4.6,"until the technician clears it."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT · SAMPLE DATA</div>
+  <div class="head"><p class="kick a">Emergency</p><h2 class="a" style="--d:.2s">If someone is trapped, <span class="o">the box raises the alarm itself.</span></h2></div>
+  <div class="frame a left" style="left:120px;top:320px;width:820px;height:461px;--d:.5s"><span class="chip">CONCEPT ILLUSTRATION</span><img class="kb" src="assets/stuck.jpg" alt="A man presses the alarm in a stalled lift car" style="--dur:10s"></div>
+  <div class="frame a" style="left:980px;top:320px;width:820px;height:461px;--d:2.4s"><span class="chip">CONCEPT · SAMPLE DATA</span><img class="kb" src="assets/phone_p0.jpg" alt="A technician's phone showing a P0 alert" style="--dur:10s"></div>
+  <div class="p0" data-at="2" style="left:1180px;top:290px;z-index:5">P0 · possible entrapment</div>
+  <div class="stat a" style="left:120px;top:810px;width:820px;--d:1.2s"><span class="big">~1 min</span><p>Car stopped between floors, doors shut: the Pi raises a P0 alert itself.</p></div>
+  <div class="stat a" style="left:980px;top:810px;width:820px;--d:3s"><span class="big">&lt; 2 s</span><p>To the technician's phone. Our target, not yet measured in the field.</p></div>
+</section>
+
+<!-- 8 · Proof of repair -->
+<section class="scene" data-dur="13" data-cap='[[0.4,"The technician books the fix for the quietest hour."],[4.6,"After the repair, U-Lift checks the next rides,"],[8.6,"and the building pays only when the lift is truly back to normal."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">SIMULATED DATA</div>
+  <div class="head"><p class="kick a">Every repair proves itself</p><h2 class="a" style="--d:.2s">Fixed <span class="o">→</span> checked <span class="o">→</span> paid.</h2></div>
+  <div class="card a" style="left:120px;--d:.4s">
+    <h3>1 · Technician</h3>
+    <p class="t">Lift D1 · Door rollers</p>
+    <p class="m">Booked for the quietest hour, before it fails.</p>
+    <span class="btn" data-at="2.2">Approve</span>
+  </div>
+  <div class="card a" style="left:700px;--d:3.6s">
+    <h3>2 · Next rides checked</h3>
+    <p class="m" style="margin-top:0">Door jolt, before and after the fix</p>
+    <div class="normline"><span>its normal</span></div>
+    <div class="bars">
+      <div class="col"><div class="bv" data-at="4.4" style="--h:220px;background:var(--r)"></div><p style="margin-top:10px">Before</p></div>
+      <div class="col"><div class="bv" data-at="6" style="--h:64px;background:var(--g)"></div><p style="margin-top:10px">After</p></div>
+    </div>
+  </div>
+  <div class="card a" style="left:1280px;--d:7.4s">
+    <h3>3 · Building pays</h3>
+    <div class="stamp" data-at="8.2">VERIFIED ✓</div>
+    <div class="paid" data-at="10">The JMB pays only now</div>
+  </div>
+</section>
+
+<!-- 9 · Why 5G -->
+<section class="scene" data-dur="14" data-cap='[[0.4,"Why 5G? The box rides a steel car up and down a shaft,"],[5.2,"where building Wi-Fi can&#39;t follow."],[8.4,"A 5G SIM in the box means no cables and no building IT."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">CONCEPT</div>
+  <div class="head"><p class="kick a">Purposeful 5G</p><h2 class="a" style="--d:.2s">A moving lift car needs <span class="o">its own mobile link.</span></h2></div>
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0" font-family="Poppins,Arial" fill="none">
+    <g class="a fade" style="--d:.4s">
+      <rect x="180" y="320" width="560" height="580" stroke="#555" stroke-width="3"/>
+      <g stroke="#333" stroke-width="2"><line x1="180" y1="465" x2="740" y2="465"/><line x1="180" y1="610" x2="740" y2="610"/><line x1="180" y1="755" x2="740" y2="755"/></g>
+      <rect x="340" y="320" width="170" height="580" fill="#0f0f0f" stroke="#777" stroke-width="3"/>
+      <text x="425" y="935" text-anchor="middle" font-size="20" fill="#999">Steel shaft</text>
+    </g>
+    <g class="car">
+      <rect x="355" y="745" width="140" height="145" rx="8" fill="#1c1c1c" stroke="#bbb" stroke-width="3"/>
+      <line x1="425" y1="755" x2="425" y2="880" stroke="#888" stroke-width="3"/>
+      <rect x="400" y="724" width="50" height="21" rx="5" fill="#FF7300"/>
+      <g data-at="7.6"><rect x="455" y="722" width="30" height="22" rx="3" fill="#FBB315"/><text x="470" y="712" text-anchor="middle" font-size="16" fill="#FBB315" font-weight="700">SIM</text></g>
+    </g>
+    <!-- building wi-fi that cannot follow -->
+    <g class="a fade" style="--d:1s">
+      <rect x="600" y="520" width="70" height="40" rx="6" stroke="#bbb" stroke-width="3"/>
+      <g stroke="#7ab8ff" stroke-width="4" stroke-linecap="round"><path d="M612 505 a32 32 0 0 1 46 0"/><path d="M598 488 a52 52 0 0 1 74 0"/></g>
+      <text x="635" y="590" text-anchor="middle" font-size="18" fill="#999">Building Wi-Fi</text>
+    </g>
+    <g data-at="5.2"><path d="M585 470 L690 575 M690 470 L585 575" stroke="#DC3C3D" stroke-width="7" stroke-linecap="round"/><text x="760" y="430" font-size="24" fill="#DC3C3D" font-weight="600">Can't follow the car</text></g>
+    <!-- mast, cloud, phone -->
+    <g data-at="8.6" stroke="#ddd" stroke-width="4" stroke-linecap="round">
+      <path d="M1040 520 L1000 800 M1040 520 L1080 800 M1012 700 L1068 700 M1022 620 L1058 620"/>
+      <path d="M1010 500 a42 42 0 0 1 60 0 M992 480 a68 68 0 0 1 96 0" stroke="#FF7300"/>
+      <text x="1040" y="840" stroke="none" fill="#fff" font-size="26" font-weight="700" text-anchor="middle">5G</text>
+    </g>
+    <g data-at="10">
+      <path d="M1290 640 h180 a55 55 0 0 0 0 -110 a85 85 0 0 0 -160 -28 a65 65 0 0 0 -20 138 z" stroke="#ddd" stroke-width="4" fill="#151515"/>
+      <text x="1370" y="680" fill="#fff" font-size="22" font-weight="600" text-anchor="middle">U-Lift cloud</text>
+    </g>
+    <g data-at="11.4">
+      <rect x="1640" y="480" width="110" height="190" rx="18" stroke="#ddd" stroke-width="4" fill="#151515"/>
+      <rect x="1658" y="510" width="74" height="40" rx="6" fill="#DC3C3D"/>
+      <text x="1695" y="710" fill="#fff" font-size="22" font-weight="600" text-anchor="middle">Technician</text>
+    </g>
+    <path d="M520 600 L990 520" stroke="#FF7300" stroke-width="4" stroke-dasharray="12 10" data-at="8.6"/>
+    <path d="M1090 520 L1290 580" stroke="#FF7300" stroke-width="4" stroke-dasharray="12 10" data-at="10"/>
+    <path d="M1500 580 L1630 575" stroke="#FF7300" stroke-width="4" stroke-dasharray="12 10" data-at="11.4"/>
+  </svg>
+  <p class="sub" data-at="9" style="position:absolute;left:820px;top:880px;font-size:26px"><b style="color:#fff">Built for U Mobile ULTRA5G.</b> The prototype runs on a phone hotspot; a 5G test is next.</p>
+</section>
+
+<!-- 10 · Built with CodeBuddy -->
+<section class="scene" data-dur="9" data-cap='[[0.4,"We built the live kiosk, the lift simulator and the Pi&#39;s start-up"],[4.6,"with Tencent CodeBuddy, and logged every prompt."]]'>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">REAL</div>
+  <div class="head"><p class="kick a">Built with Tencent AI tools</p><h2 class="a" style="--d:.2s">Built with <span class="o">Tencent CodeBuddy</span>.</h2></div>
+  <div class="frame a left" style="left:120px;top:300px;width:440px;height:592px;--d:.5s"><span class="chip">REAL</span><img src="assets/real_codebuddy.jpg" alt="CodeBuddy on the laptop next to the Pi"></div>
+  <div class="frame a" style="left:600px;top:300px;width:880px;height:558px;--d:1.4s"><span class="chip">REAL SCREENSHOT</span><img class="kb" src="assets/cb_preview.jpg" alt="CodeBuddy building the kiosk with a live preview" style="--dur:10s;object-position:top"></div>
+  <div class="qr a pop" style="left:1540px;top:320px;width:260px;--d:3s"><img src="assets/Q01.png" alt="QR code to the CodeBuddy evidence folder">Scan: every prompt, result and credit</div>
+  <p class="sub a" style="position:absolute;left:1540px;top:700px;width:300px;font-size:24px;--d:3.6s"><b style="color:var(--o);font-size:44px">13</b><br>logged sessions: the app, the AI and the Pi kiosk</p>
+</section>
+
+<!-- 11 · End card -->
+<section class="scene" data-dur="9" data-cap='[[0.6,"U-Lift. Every ride checks the lift. Every repair proves itself."],[6.5,""]]'>
+  <img class="kb" src="assets/box_hero.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;--dur:10s">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,#0B0B0B 30%,rgba(11,11,11,.6) 60%,rgba(11,11,11,.1))"></div>
+  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
+  <div class="tag">PRODUCT CONCEPT</div>
+  <h1 class="a" style="position:absolute;left:120px;top:190px;width:1100px;font-size:92px;--d:.3s">Every ride checks the lift. <span class="o">Every repair proves itself.</span></h1>
+  <div class="qr a pop" style="left:120px;top:560px;--d:1.6s"><img src="assets/Q02.png" alt="QR code to the U-Lift GitHub repo">GitHub repo</div>
+  <div class="qr a pop" style="left:400px;top:560px;--d:2s"><img src="assets/Q01.png" alt="QR code to the CodeBuddy evidence folder">CodeBuddy evidence</div>
+  <p class="a" style="position:absolute;left:700px;top:640px;font-size:28px;font-weight:600;line-height:1.5;--d:2.6s">U-Lift · AI NXT 2026<br>Challenge 04 · Team 16</p>
+  <p class="disc a fade" style="--d:3s">Hackathon prototype for AI NXT 2026. Not an official U Mobile product. App screens show simulated or sample data; AI images are concept illustrations.</p>
+</section>
+
+<svg id="sweep" viewBox="0 0 1920 1080" preserveAspectRatio="none"><path pathLength="1" d="M0 540 H760 l40 -150 l60 300 l50 -230 l30 80 H1920"/></svg>
+<div id="cap"></div>
+</div>
+<div id="hud"></div>
+
+<script>
+// build the isometric exploded U-Lift box
+(function(){
+  const svg=document.getElementById('iso'),cx=1180,y0=290,w=200,h=112,th=16,NS='http://www.w3.org/2000/svg';
+  const rh=(x,y,a,b)=>`M${x} ${y-b} L${x+a} ${y} L${x} ${y+b} L${x-a} ${y} Z`;
+  const box=(x,y,a,b,t,top,side)=>`<path d="M${x-a} ${y} L${x} ${y+b} L${x} ${y+b+t} L${x-a} ${y+t} Z" fill="${side}"/><path d="M${x+a} ${y} L${x} ${y+b} L${x} ${y+b+t} L${x+a} ${y+t} Z" fill="${side}" opacity=".8"/><path d="${rh(x,y,a,b)}" fill="${top}"/>`;
+  const layers=[
+    {label:'Lid · status light + TEST button',top:'#1b1b1b',extra:`<path d="${rh(cx,y0,160,90)}" fill="none" stroke="#FF7300" stroke-width="3"/><circle cx="${cx+50}" cy="${y0-24}" r="9" fill="#0AAC23" style="filter:drop-shadow(0 0 8px #0AAC23)"/><ellipse cx="${cx+92}" cy="${y0}" rx="20" ry="11" fill="#333" stroke="#999" stroke-width="2"/>`},
+    {label:'Raspberry Pi 5 · the brain',top:'#123d24',extra:box(cx,y0-4,52,29,10,'#2a2a2a','#151515')+box(cx-80,y0+8,26,15,6,'#3a3a3a','#1a1a1a')+box(cx+76,y0-30,30,17,8,'#bbb','#777')},
+    {label:'Sensors · motion, height, sound',top:'#1a1a1a',extra:box(cx-90,y0,28,16,10,'#FF7300','#a34a00')+box(cx,y0,28,16,10,'#FF7300','#a34a00')+box(cx+90,y0,28,16,10,'#FF7300','#a34a00')},
+    {label:'5G modem · its own SIM',top:'#18242f',extra:box(cx-30,y0,60,34,8,'#2b3b4b','#1a2530')+box(cx+90,y0-10,22,13,4,'#FBB315','#a77500')},
+    {label:'Battery · for power cuts (pilot)',top:'#161616',extra:box(cx-60,y0,46,26,22,'#FBB315','#9a6c00')+box(cx+60,y0,46,26,22,'#FBB315','#9a6c00')},
+    {label:'Base · magnets and a steel tether',top:'#111',extra:[[-120,0],[120,0],[0,-68],[0,68]].map(([dx,dy])=>`<ellipse cx="${cx+dx}" cy="${y0+dy}" rx="22" ry="12" fill="#888"/>`).join('')+`<ellipse cx="${cx+230}" cy="${y0+30}" rx="22" ry="13" fill="none" stroke="#bbb" stroke-width="4"/>`}
+  ];
+  let html=`<g class="a fade" style="--d:2.6s" stroke="#555" stroke-width="2" stroke-dasharray="6 8"><line x1="${cx-w}" y1="${y0}" x2="${cx-w}" y2="${y0+500}"/><line x1="${cx+w}" y1="${y0}" x2="${cx+w}" y2="${y0+500}"/><line x1="${cx}" y1="${y0+h}" x2="${cx}" y2="${y0+500+h}"/></g>`;
+  for(let i=layers.length-1;i>=0;i--){
+    const L=layers[i],at=(3.2+i*.5).toFixed(1),until=(3.2+i*.5+1.2).toFixed(1);
+    html+=`<g class="lay" style="--i:${i}" data-at="${at}" data-until="${until}">`+
+      `<path d="M${cx-w} ${y0} L${cx} ${y0+h} L${cx} ${y0+h+th} L${cx-w} ${y0+th} Z" fill="#0c0c0c" stroke="#666" stroke-width="2"/>`+
+      `<path d="M${cx+w} ${y0} L${cx} ${y0+h} L${cx} ${y0+h+th} L${cx+w} ${y0+th} Z" fill="#090909" stroke="#666" stroke-width="2"/>`+
+      `<path class="face" d="${rh(cx,y0,w,h)}" fill="${L.top}" stroke="#9a9a9a" stroke-width="2.5"/>`+L.extra+`</g>`;
+  }
+  layers.forEach((L,i)=>{const y=y0+i*100;html+=`<g class="a fade" style="--d:${(3.2+i*.5).toFixed(1)}s"><line x1="${cx+w+8}" y1="${y}" x2="${cx+w+70}" y2="${y}" stroke="#FF7300" stroke-width="2" stroke-dasharray="4 5"/><text x="${cx+w+82}" y="${y+8}" font-size="24" font-weight="600" fill="#fff">${L.label}</text></g>`});
+  svg.innerHTML=html;
+})();
+const stage=document.getElementById('stage'),cap=document.getElementById('cap'),hud=document.getElementById('hud'),sweepEl=document.getElementById('sweep');
+const scenes=[...document.querySelectorAll('.scene')];
+const caps=scenes.map(s=>JSON.parse(s.dataset.cap||'[]'));
+const dur=scenes.map(s=>+s.dataset.dur);
+const total=dur.reduce((a,b)=>a+b,0);
+let i=0,t=0,playing=true,last=null,done=false;
+
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+
+function sweep(){sweepEl.classList.remove('go');void sweepEl.getBoundingClientRect();sweepEl.classList.add('go')}
+function enter(n){
+  scenes.forEach(s=>s.classList.remove('on'));
+  i=Math.max(0,Math.min(scenes.length-1,n));t=0;done=false;
+  const s=scenes[i];s.querySelectorAll('[data-at]').forEach(e=>e.classList.remove('show'));
+  void s.offsetWidth;s.classList.add('on');if(i>0)sweep();update();
+}
+function update(){
+  const s=scenes[i];
+  s.querySelectorAll('[data-at]').forEach(e=>{const a=+e.dataset.at,u=e.dataset.until?+e.dataset.until:1e9;e.classList.toggle('show',t>=a&&t<u)});
+  s.querySelectorAll('[data-count]').forEach(e=>{const [a,b,t0,t1]=e.dataset.count.split(',').map(Number);const p=Math.max(0,Math.min(1,(t-t0)/(t1-t0)));e.textContent=Math.round(a+(b-a)*p)});
+  let txt='';for(const [a,c] of caps[i]) if(t>=a) txt=c;
+  if(cap.textContent!==txt) cap.textContent=txt;
+  const before=dur.slice(0,i).reduce((a,b)=>a+b,0);
+  hud.textContent=`scene ${i+1}/${scenes.length} · ${(before+t).toFixed(1)}s / ${total}s ${playing?'▶':'❚❚'}  |  space pause · ←/→ scene · R record from start · H hide this · C captions`;
+}
+function tick(){
+  const now=performance.now();if(last==null)last=now;const dt=Math.min(1,(now-last)/1000);last=now;
+  if(playing&&!done){t+=dt;if(t>=dur[i]){if(i<scenes.length-1)enter(i+1);else{t=dur[i];done=true}}update()}
+}
+function setPlay(p){playing=p;stage.classList.toggle('paused',!p);update()}
+addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();setPlay(!playing)}
+  else if(e.key==='ArrowRight')enter(i+1);
+  else if(e.key==='ArrowLeft')enter(i-1);
+  else if(e.key==='r'||e.key==='R'){document.body.classList.add('rec');setPlay(true);enter(0)}
+  else if(e.key==='h'||e.key==='H')document.body.classList.toggle('rec');
+  else if(e.key==='c'||e.key==='C')stage.classList.toggle('nocap');
+});
+const q=new URLSearchParams(location.search);
+if(q.has('rec'))document.body.classList.add('rec');
+if(q.get('captions')==='off')stage.classList.add('nocap');
+enter((+q.get('s')||1)-1);setInterval(tick,40);
+</script>
+</body>
+</html>
