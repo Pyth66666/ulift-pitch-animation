@@ -75,6 +75,11 @@ h2{font-size:60px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
 .lay.show .face{stroke:#FF7300;filter:drop-shadow(0 0 16px rgba(255,115,0,.6))}
 .lay[data-at]{opacity:1}
 
+/* 3D opening overlays */
+.persona{position:absolute;left:120px;top:270px;width:470px;padding:26px 30px;border-radius:18px;background:rgba(12,12,12,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);font-size:26px;line-height:1.55;color:#e6e6e6}
+.persona .pk{font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--o);font-weight:700;margin-bottom:6px}
+.persona .pn{font-size:38px;font-weight:800;color:#fff}
+
 /* captions */
 #cap{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:1560px;text-align:center;font-size:40px;font-weight:600;line-height:1.3;z-index:20;
   text-shadow:0 0 6px #000,0 0 3px #000,2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;transition:opacity .25s}
@@ -150,57 +155,24 @@ h2{font-size:60px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
 <div id="stage">
 <div class="glow"></div>
 
-<!-- P1 · Trying to use the lift -->
-<section class="scene" data-dur="10" data-cap='[[0.6,"For someone who is 72 and lives on the fourteenth floor,"],[5,"a broken lift isn&#39;t an inconvenience. It&#39;s a locked front door."]]'>
+<!-- P1 · 3D opening: trying to use the lift (style of the ROOTED pitch) -->
+<section class="scene" id="s3d" data-dur="26" data-cap='[[1.2,"For someone who is 72 and lives on the fourteenth floor,"],[6,"a broken lift isn&#39;t an inconvenience. It&#39;s a locked front door."],[17.2,"In PPR flats and older condos, people find out a lift is failing"],[21.4,"only when they&#39;re stuck."]]'>
+  <canvas id="c3d" width="1920" height="1080" style="position:absolute;inset:0;width:1920px;height:1080px"></canvas>
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 26%,rgba(0,0,0,0) 72%,rgba(0,0,0,.5));pointer-events:none"></div>
   <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
-  <div class="tag">CONCEPT</div>
-  <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0" font-family="Poppins,Arial">
-    <rect x="0" y="0" width="1920" height="1080" fill="#141210"/>
-    <rect x="0" y="900" width="1920" height="180" fill="#1d1a17"/>
-    <!-- doors -->
-    <rect x="740" y="300" width="440" height="600" fill="#2a2a2a" stroke="#4a4a4a" stroke-width="6"/>
-    <rect x="752" y="312" width="206" height="588" fill="#3a3a3a"/>
-    <rect x="962" y="312" width="206" height="588" fill="#363636"/>
-    <!-- floor indicator -->
-    <rect x="880" y="200" width="160" height="72" rx="8" fill="#050505" stroke="#444" stroke-width="3"/>
-    <g font-size="48" font-weight="700" text-anchor="middle" fill="#FF7300">
-      <text x="960" y="254" data-at="0" data-until="1.4">14</text>
-      <text x="960" y="254" data-at="1.4" data-until="2.4">12</text>
-      <text x="960" y="254" data-at="2.4" data-until="3.4">10</text>
-      <text x="960" y="254" data-at="3.4" data-until="4.2">9</text>
-      <text x="960" y="254" data-at="4.2" fill="#DC3C3D">– –</text>
-    </g>
-    <!-- call button -->
-    <rect x="1250" y="560" width="90" height="170" rx="12" fill="#2a2a2a" stroke="#555" stroke-width="4"/>
-    <circle cx="1295" cy="620" r="26" fill="#3a3a3a" stroke="#777" stroke-width="3"/>
-    <circle cx="1295" cy="620" r="26" fill="#FF7300" data-at="1" data-until="4.4" style="filter:drop-shadow(0 0 14px #FF7300)"/>
-    <path d="M1283 628 l12 -16 l12 16" stroke="#fff" stroke-width="4" fill="none"/>
-    <circle cx="1295" cy="680" r="26" fill="#3a3a3a" stroke="#777" stroke-width="3"/>
-    <!-- out of order sign -->
-    <g data-at="5" class="sign">
-      <rect x="800" y="470" width="320" height="200" fill="#f3efe4" transform="rotate(-3 960 570)"/>
-      <text x="960" y="555" text-anchor="middle" font-size="46" font-weight="800" fill="#111" transform="rotate(-3 960 570)">LIF ROSAK</text>
-      <text x="960" y="615" text-anchor="middle" font-size="30" font-weight="600" fill="#DC3C3D" transform="rotate(-3 960 570)">OUT OF ORDER</text>
-    </g>
-  </svg>
-  <div style="position:absolute;left:120px;top:330px;width:560px">
-    <p class="kick a" style="--d:.4s">Ground floor, PPR block</p>
-    <p class="sub a" style="--d:.9s;font-size:36px">You press the button.<br>You wait.</p>
-    <h2 data-at="6" class="stay" style="margin-top:40px;font-size:72px">14 floors.<br><span class="o">No lift.</span></h2>
+  <div class="tag">CONCEPT · ANIMATION</div>
+  <h1 data-at="0.8" data-until="10" class="stay" style="position:absolute;left:0;right:0;top:130px;text-align:center;font-size:84px">Let&#39;s go home.</h1>
+  <div class="persona" data-at="2.6" data-until="11">
+    <p class="pk">Persona for illustration</p>
+    <p class="pn">72 years old</p>
+    <p>Lives on floor 14</p><p>Walks with a cane</p><p>Carries the shopping home</p>
   </div>
-</section>
-
-<!-- P2 · The climb -->
-<section class="scene" data-dur="8" data-cap='[[0.5,"In PPR flats and older condos, people find out a lift is failing"],[4.2,"only when they&#39;re stuck."]]'>
-  <img class="kb" src="assets/stairs.jpg" alt="An elderly woman pauses on a stairwell" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;--dur:9s">
-  <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,11,.85) 20%,rgba(11,11,11,.2) 60%,rgba(11,11,11,.6))"></div>
-  <div class="mark"><img src="assets/ulift-mark.svg" alt="">U-Lift</div>
-  <div class="tag">CONCEPT ILLUSTRATION</div>
-  <div style="position:absolute;right:140px;top:300px;text-align:right">
+  <h1 data-at="16" data-until="19" class="stay" style="position:absolute;left:0;right:0;top:130px;text-align:center;font-size:84px">14 floors. <span class="o">No lift.</span></h1>
+  <div data-at="19.4" style="position:absolute;right:130px;top:300px;text-align:right">
     <p class="kick">Floor</p>
-    <p style="font-size:200px;font-weight:800;line-height:1;color:var(--o)"><span data-count="1,14,0.5,6">1</span><span style="font-size:80px;color:#fff"> / 14</span></p>
+    <p style="font-size:190px;font-weight:800;line-height:1;color:var(--o);text-shadow:0 6px 30px rgba(0,0,0,.6)"><span id="floor3d">1</span><span style="font-size:76px;color:#fff"> / 14</span></p>
   </div>
-  <h2 class="a" style="position:absolute;left:120px;top:620px;font-size:76px;--d:3.6s">Stuck at home.<br><span class="o">Or stuck inside.</span></h2>
+  <h2 data-at="21.6" class="stay" style="position:absolute;left:120px;top:600px;font-size:76px;text-shadow:0 6px 30px rgba(0,0,0,.7)">Stuck at home.<br><span class="o">Or stuck inside.</span></h2>
 </section>
 
 <!-- P3 · The numbers -->
@@ -522,6 +494,10 @@ h2{font-size:60px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
 <div id="cap"></div>
 </div>
 <div id="hud"></div>
+<script type="module">
+import {mount} from './opening3d.js';
+window.U3D=mount(document.getElementById('c3d'));
+</script>
 
 <script>
 // build the isometric exploded U-Lift box
@@ -591,6 +567,10 @@ const q=new URLSearchParams(location.search);
 if(q.has('rec'))document.body.classList.add('rec');
 if(q.get('captions')==='off')stage.classList.add('nocap');
 enter((+q.get('s')||1)-1);setInterval(tick,40);
+// smooth frames for the 3D opening (and everything else) while the page is visible
+const s3d=document.getElementById('s3d'),floorEl=document.getElementById('floor3d');
+function frame(){tick();if(window.U3D&&scenes[i]===s3d){window.U3D.render(t);if(t>=19.4)floorEl.textContent=window.U3D.floorAt(t)}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
